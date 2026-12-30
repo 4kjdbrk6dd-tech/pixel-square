@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Hand Album Pixel</title>
+<title>Both Hands Album</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { height:100%; height:100dvh; background:#000; overflow:hidden; }
@@ -30,7 +30,7 @@
 <div class="status" id="status">Tap to start</div>
 <div class="start" id="start">
   <h2>Start Camera</h2>
-  <p>Show your hand</p>
+  <p>Both hands up to toggle</p>
 </div>
 
 <script type="module">
@@ -75,17 +75,17 @@ async function start() {
     try {
       landmarker = await HandLandmarker.createFromOptions(vision, {
         baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' },
-        runningMode: 'VIDEO', numHands: 1,
+        runningMode: 'VIDEO', numHands: 2,
         minHandDetectionConfidence: 0.35, minHandPresenceConfidence: 0.35, minTrackingConfidence: 0.35
       });
     } catch {
       landmarker = await HandLandmarker.createFromOptions(vision, {
         baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' },
-        runningMode: 'VIDEO', numHands: 1,
+        runningMode: 'VIDEO', numHands: 2,
         minHandDetectionConfidence: 0.35, minHandPresenceConfidence: 0.35, minTrackingConfidence: 0.35
       });
     }
-    status.textContent = 'Show your hand';
+    status.textContent = 'Both hands up to toggle';
     running = true;
     requestAnimationFrame(loop);
   } catch (e) {
@@ -97,18 +97,23 @@ startBtn.onclick = start;
 startBtn.ontouchend = e => { e.preventDefault(); start(); };
 
 let lastDetect = 0;
+let bothHandsWasUp = false;
 
 function loop(now) {
   if (!running) return;
 
-  if (landmarker && video.readyState >= 2 && now - lastDetect > 50) {
+  if (landmarker && video.readyState >= 2 && now - lastDetect > 60) {
     lastDetect = now;
     try {
       const r = landmarker.detectForVideo(video, now);
-      if (r.landmarks && r.landmarks.length > 0) {
-        showFrame = true;
-        status.textContent = 'Album on';
+      const hands = r.landmarks || [];
+      const bothUp = hands.length >= 2;
+
+      if (bothUp && !bothHandsWasUp) {
+        showFrame = !showFrame;
+        status.textContent = showFrame ? 'Album on' : 'Album off';
       }
+      bothHandsWasUp = bothUp;
     } catch {}
   }
 
@@ -143,7 +148,7 @@ function loop(now) {
       const rw = iw / dw;
       const rh = ih / dh;
 
-      const sx = rx * video.videoWidth;
+      const sx = (1 - rx - rw) * video.videoWidth;
       const sy = ry * video.videoHeight;
       const sw = rw * video.videoWidth;
       const sh = rh * video.videoHeight;
