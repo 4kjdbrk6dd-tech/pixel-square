@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Hands Position Album</title>
+<title>Aligned Hands Album</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { height:100%; height:100dvh; background:#000; overflow:hidden; }
@@ -30,7 +30,7 @@
 <div class="status" id="status">Tap to start</div>
 <div class="start" id="start">
   <h2>Start Camera</h2>
-  <p>Both hands up — frame follows</p>
+  <p>Both hands up</p>
 </div>
 
 <script type="module">
@@ -128,11 +128,13 @@ function loop(now) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   if (showFrame) {
-    const size = Math.min(canvas.width * 0.7, canvas.height * 0.65);
-    const px = frameX * canvas.width - size / 2;
-    const py = frameY * canvas.height - size / 2;
+    const size = Math.min(canvas.width * 0.72, canvas.height * 0.68);
+    let px = frameX * canvas.width - size / 2;
+    let py = frameY * canvas.height - size / 2;
+    px = Math.max(0, Math.min(canvas.width - size, px));
+    py = Math.max(0, Math.min(canvas.height - size, py));
 
-    const margin = size * 0.12;
+    const margin = size * 0.11;
     const ix = px + margin;
     const iy = py + margin;
     const iw = size - margin * 2;
@@ -142,13 +144,24 @@ function loop(now) {
     ctx.fillRect(px, py, size, size);
 
     if (video.readyState >= 2 && iw > 10 && ih > 10) {
-      const va = video.videoWidth / video.videoHeight;
-      const ca = canvas.width / canvas.height;
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const cw = canvas.width;
+      const ch = canvas.height;
+
+      const va = vw / vh;
+      const ca = cw / ch;
       let dw, dh, dx, dy;
       if (va > ca) {
-        dh = canvas.height; dw = dh * va; dx = (canvas.width - dw) / 2; dy = 0;
+        dh = ch;
+        dw = dh * va;
+        dx = (cw - dw) / 2;
+        dy = 0;
       } else {
-        dw = canvas.width; dh = dw / va; dx = 0; dy = (canvas.height - dh) / 2;
+        dw = cw;
+        dh = dw / va;
+        dx = 0;
+        dy = (ch - dh) / 2;
       }
 
       const rx = (ix - dx) / dw;
@@ -156,13 +169,13 @@ function loop(now) {
       const rw = iw / dw;
       const rh = ih / dh;
 
-      const sx = (1 - rx - rw) * video.videoWidth;
-      const sy = ry * video.videoHeight;
-      const sw = rw * video.videoWidth;
-      const sh = rh * video.videoHeight;
+      const sx = (1 - rx - rw) * vw;
+      const sy = ry * vh;
+      const sw = rw * vw;
+      const sh = rh * vh;
 
       if (sw > 2 && sh > 2) {
-        const levels = 28;
+        const levels = 26;
         const asp = sw / sh;
         let ow = asp > 1 ? levels : Math.round(levels * asp);
         let oh = asp > 1 ? Math.round(levels / asp) : levels;
