@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Same Direction Album</title>
+<title>Fast Hands Album</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { height:100%; height:100dvh; background:#000; overflow:hidden; }
@@ -59,33 +59,43 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+let modelPromise = null;
+function preloadModel() {
+  if (modelPromise) return modelPromise;
+  modelPromise = (async () => {
+    const { HandLandmarker, FilesetResolver } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}`);
+    const vision = await FilesetResolver.forVisionTasks(WASM);
+    try {
+      return await HandLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' },
+        runningMode: 'VIDEO', numHands: 2,
+        minHandDetectionConfidence: 0.35, minHandPresenceConfidence: 0.35, minTrackingConfidence: 0.35
+      });
+    } catch {
+      return await HandLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' },
+        runningMode: 'VIDEO', numHands: 2,
+        minHandDetectionConfidence: 0.35, minHandPresenceConfidence: 0.35, minTrackingConfidence: 0.35
+      });
+    }
+  })();
+  return modelPromise;
+}
+preloadModel();
+
 async function start() {
   startBtn.style.display = 'none';
   status.textContent = 'Starting camera…';
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
       audio: false
     });
     video.srcObject = stream;
     await video.play();
     status.textContent = 'Loading tracker…';
 
-    const { HandLandmarker, FilesetResolver } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}`);
-    const vision = await FilesetResolver.forVisionTasks(WASM);
-    try {
-      landmarker = await HandLandmarker.createFromOptions(vision, {
-        baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' },
-        runningMode: 'VIDEO', numHands: 2,
-        minHandDetectionConfidence: 0.35, minHandPresenceConfidence: 0.35, minTrackingConfidence: 0.35
-      });
-    } catch {
-      landmarker = await HandLandmarker.createFromOptions(vision, {
-        baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' },
-        runningMode: 'VIDEO', numHands: 2,
-        minHandDetectionConfidence: 0.35, minHandPresenceConfidence: 0.35, minTrackingConfidence: 0.35
-      });
-    }
+    landmarker = await preloadModel();
     status.textContent = 'Both hands up';
     running = true;
     requestAnimationFrame(loop);
@@ -103,7 +113,7 @@ let bothHandsWasUp = false;
 function loop(now) {
   if (!running) return;
 
-  if (landmarker && video.readyState >= 2 && now - lastDetect > 50) {
+  if (landmarker && video.readyState >= 2 && now - lastDetect > 60) {
     lastDetect = now;
     try {
       const r = landmarker.detectForVideo(video, now);
@@ -153,15 +163,9 @@ function loop(now) {
       const ca = cw / ch;
       let dw, dh, dx, dy;
       if (va > ca) {
-        dh = ch;
-        dw = dh * va;
-        dx = (cw - dw) / 2;
-        dy = 0;
+        dh = ch; dw = dh * va; dx = (cw - dw) / 2; dy = 0;
       } else {
-        dw = cw;
-        dh = dw / va;
-        dx = 0;
-        dy = (ch - dh) / 2;
+        dw = cw; dh = dw / va; dx = 0; dy = (ch - dh) / 2;
       }
 
       const rx = (ix - dx) / dw;
@@ -175,7 +179,7 @@ function loop(now) {
       const sh = rh * vh;
 
       if (sw > 2 && sh > 2) {
-        const levels = 26;
+        const levels = 24;
         const asp = sw / sh;
         let ow = asp > 1 ? levels : Math.round(levels * asp);
         let oh = asp > 1 ? Math.round(levels / asp) : levels;
