@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Aligned Hands Album</title>
+<title>Same Direction Album</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { height:100%; height:100dvh; background:#000; overflow:hidden; }
@@ -169,7 +169,7 @@ function loop(now) {
       const rw = iw / dw;
       const rh = ih / dh;
 
-      const sx = (1 - rx - rw) * vw;
+      const sx = rx * vw;
       const sy = ry * vh;
       const sw = rw * vw;
       const sh = rh * vh;
