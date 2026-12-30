@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Aligned Pixel Square</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; height:100dvh; background:#000; overflow:hidden; }
+  #video {
+    position:absolute; top:0; left:0; width:100%; height:100%;
+    object-fit:cover; transform:scaleX(-1);
+  }
+  #canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .start {
+    position:absolute; inset:0; background:rgba(0,0,0,.92);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:#fff; z-index:100; cursor:pointer; text-align:center;
+  }
+  .start h2 { color:#ffd700; font-size:28px; margin-bottom:8px; }
+  .status {
+    position:absolute; bottom:12px; left:0; right:0; text-align:center;
+    color:#fff; font-size:13px; background:rgba(0,0,0,.5); padding:6px; z-index:50;
+  }
+</style>
+</head>
+<body>
+<video id="video" autoplay playsinline muted></video>
+<canvas id="canvas"></canvas>
+<div class="status" id="status">Tap to start</div>
+<div class="start" id="start">
+  <h2>Start Camera</h2>
+  <p>Aligned pixel square</p>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const status = document.getElementById('status');
+const startBtn = document.getElementById('start');
+
+let running = false;
+const off = document.createElement('canvas');
+const octx = off.getContext('2d');
+
+function resize() {
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = innerWidth * d;
+  canvas.height = innerHeight * d;
+  canvas.style.width = innerWidth + 'px';
+  canvas.style.height = innerHeight + 'px';
+}
+addEventListener('resize', resize);
+resize();
+
+async function start() {
+  startBtn.style.display = 'none';
+  status.textContent = 'Starting camera…';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    video.srcObject = stream;
+    await video.play();
+    status.textContent = 'Live';
+    running = true;
+    requestAnimationFrame(draw);
+  } catch (e) {
+    status.textContent = 'Camera error: ' + (e.name || e.message);
+    startBtn.style.display = 'flex';
+  }
+}
+startBtn.onclick = start;
+startBtn.ontouchend = e => { e.preventDefault(); start(); };
+
+function draw() {
+  if (!running) return;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const size = Math.min(canvas.width * 0.92, canvas.height * 0.88);
+  const px = (canvas.width - size) / 2;
+  const py = (canvas.height - size) / 2;
+
+  const margin = size * 0.28;
+  const ix = px + margin;
+  const iy = py + margin;
+  const iw = size - margin * 2;
+  const ih = size - margin * 2;
+
+  ctx.fillStyle = '#e10600';
+  ctx.fillRect(px, py, size, size);
+
+  if (video.readyState >= 2 && iw > 10 && ih > 10) {
+    const va = video.videoWidth / video.videoHeight;
+    const ca = canvas.width / canvas.height;
+    let dw, dh, dx, dy;
+    if (va > ca) {
+      dh = canvas.height;
+      dw = dh * va;
+      dx = (canvas.width - dw) / 2;
+      dy = 0;
+    } else {
+      dw = canvas.width;
+      dh = dw / va;
+      dx = 0;
+      dy = (canvas.height - dh) / 2;
+    }
+
+    const rx = (ix - dx) / dw;
+    const ry = (iy - dy) / dh;
+    const rw = iw / dw;
+    const rh = ih / dh;
+
+    const sx = (1 - rx - rw) * video.videoWidth;
+    const sy = ry * video.videoHeight;
+    const sw = rw * video.videoWidth;
+    const sh = rh * video.videoHeight;
+
+    if (sw > 2 && sh > 2) {
+      const levels = 32;
+      const asp = sw / sh;
+      let ow = asp > 1 ? levels : Math.round(levels * asp);
+      let oh = asp > 1 ? Math.round(levels / asp) : levels;
+      off.width = Math.max(1, ow);
+      off.height = Math.max(1, oh);
+      octx.drawImage(video, sx, sy, sw, sh, 0, 0, off.width, off.height);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(off, 0, 0, off.width, off.height, ix, iy, iw, ih);
+    }
+  }
+
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = Math.max(6, (window.devicePixelRatio || 1) * 3);
+  ctx.strokeRect(ix, iy, iw, ih);
+
+  requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>
