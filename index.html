@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Vertical Hands Album</title>
+<title>Bigger Pixels Album</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { height:100%; height:100dvh; background:#000; overflow:hidden; }
@@ -177,7 +177,7 @@ function loop(now) {
       const sh = rh * vh;
 
       if (sw > 2 && sh > 2) {
-        const levels = 24;
+        const levels = 10;
         const asp = sw / sh;
         let ow = asp > 1 ? levels : Math.round(levels * asp);
         let oh = asp > 1 ? Math.round(levels / asp) : levels;
